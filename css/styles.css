@@ -1,0 +1,232 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #f4f6f8;
+    color: #243447;
+}
+
+header {
+    background-color: #18354a;
+    color: white;
+    padding: 45px 20px;
+}
+
+.header-content {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+header h1 {
+    font-size: 44px;
+    margin: 0 0 12px;
+}
+
+header p {
+    font-size: 18px;
+    margin: 0;
+    color: #d8e4ed;
+}
+
+main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 30px 20px;
+}
+
+section {
+    margin-bottom: 30px;
+}
+
+h2 {
+    margin-top: 0;
+}
+
+p {
+    line-height: 1.7;
+}
+
+.visualization {
+    background-color: white;
+    border: 1px solid #dce2e8;
+    padding: 25px;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 30px;
+    padding: 20px 0;
+    border-bottom: 1px solid #e0e5ea;
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.control-group label {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+select {
+    padding: 10px;
+    font-size: 15px;
+    color: #243447;
+    border: 1px solid #b9c4cf;
+    background-color: white;
+    min-width: 250px;
+}
+
+.year-control {
+    flex: 1;
+    min-width: 220px;
+    max-width: 400px;
+}
+
+#year {
+    width: 100%;
+    accent-color: #285f85;
+    cursor: pointer;
+}
+
+.year-labels {
+    display: flex;
+    justify-content: space-between;
+    color: #667788;
+    font-size: 12px;
+}
+
+#map-title {
+    text-align: center;
+    margin-top: 25px;
+    margin-bottom: 5px;
+}
+
+#metric-description {
+    text-align: center;
+    font-size: 14px;
+    color: #667788;
+    margin-top: 5px;
+}
+
+#map svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.state {
+    stroke: white;
+    stroke-width: 0.8px;
+    cursor: pointer;
+}
+
+.state:hover {
+    stroke: #172b3a;
+    stroke-width: 2px;
+}
+
+.state.selected {
+    stroke: #172b3a;
+    stroke-width: 2.5px;
+}
+
+.state:focus {
+    outline: none;
+    stroke: #172b3a;
+    stroke-width: 2.5px;
+}
+
+#legend {
+    display: flex;
+    justify-content: center;
+    margin: 10px auto 25px;
+}
+
+#legend svg {
+    max-width: 100%;
+    height: auto;
+}
+
+#tooltip {
+    position: absolute;
+    display: none;
+    pointer-events: none;
+    background-color: #18354a;
+    color: white;
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    z-index: 1000;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+}
+
+#tooltip strong {
+    font-size: 16px;
+}
+
+#selected-state {
+    background-color: #f4f6f8;
+    border-left: 4px solid #285f85;
+    padding: 15px;
+    line-height: 1.7;
+}
+
+#status {
+    font-size: 13px;
+    color: #667788;
+    margin-bottom: 0;
+}
+
+.sources {
+    font-size: 14px;
+}
+
+.sources a {
+    color: #285f85;
+}
+
+.sources li {
+    margin-bottom: 8px;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    border-top: 1px solid #dce2e8;
+    color: #667788;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+
+    header h1 {
+        font-size: 32px;
+    }
+
+    .controls {
+        flex-direction: column;
+    }
+
+    .control-group {
+        width: 100%;
+    }
+
+    select {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .visualization {
+        padding: 15px;
+    }
+
+}

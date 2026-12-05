@@ -1,2 +1,3 @@
-# assignment3
-CMSC434 Group 20 Assignment3
+# Assignment3
+# Group20: Adam Lingelbach, Christopher Manrreza, Jackson Wheeler
+
