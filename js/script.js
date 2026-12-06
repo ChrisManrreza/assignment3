@@ -355,7 +355,7 @@ function updateMap() {
         ) || 1;
 
         colorScale = d3.scaleDiverging(
-            t => d3.interpolateRdBu(1 - t)
+            t => d3.interpolateRdYlGn(1 - t)
         ).domain([
             100 - maxDifference,
             100,
