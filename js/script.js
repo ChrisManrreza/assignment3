@@ -6,7 +6,18 @@ const height = 580;
 // Current visualization settings
 let selectedYear = 2023;
 let selectedCategory = "overall_price_index";
-let selectedState = null;
+
+// State comparison settings
+let selectedStates = [];
+const maxSelectedStates = 3;
+
+const comparisonColors = [
+    "#00796b",
+    "#d97706",
+    "#7651a6"
+];
+
+const stateColors = new Map();
 
 // Data variables
 let dataset = [];
@@ -78,7 +89,43 @@ const metrics = {
     }
 };
 
-// Create SVG
+// Categories displayed in the comparison chart
+const comparisonCategories = [
+    {
+        key: "housing_utilities",
+        label: "Housing and Utilities"
+    },
+    {
+        key: "healthcare",
+        label: "Healthcare"
+    },
+    {
+        key: "groceries",
+        label: "Groceries"
+    },
+    {
+        key: "food_accommodation",
+        label: "Dining and Accommodation"
+    },
+    {
+        key: "transportation_services",
+        label: "Transportation Services"
+    },
+    {
+        key: "gasoline",
+        label: "Gasoline"
+    },
+    {
+        key: "clothing",
+        label: "Clothing"
+    },
+    {
+        key: "recreation",
+        label: "Recreation"
+    }
+];
+
+// Create map SVG
 const svg = d3.select("#map")
     .append("svg")
     .attr("viewBox", `0 0 ${width} ${height}`)
@@ -104,7 +151,7 @@ function normalizeId(id) {
     return String(id).trim().padStart(2, "0");
 }
 
-// Format values according to the selected category
+// Format values according to category
 function formatValue(value, category = selectedCategory) {
 
     if (!Number.isFinite(value)) {
@@ -116,6 +163,24 @@ function formatValue(value, category = selectedCategory) {
     }
 
     return d3.format("$,.0f")(value);
+}
+
+// Describe a price index relative to the national average
+function describePriceIndex(value) {
+
+    if (!Number.isFinite(value)) {
+        return "No data";
+    }
+
+    const difference = value - 100;
+
+    if (Math.abs(difference) < 0.05) {
+        return "Approximately the national average";
+    }
+
+    return `${Math.abs(difference).toFixed(1)}% ` +
+        `${difference > 0 ? "above" : "below"} ` +
+        "the national average";
 }
 
 // Load geographic boundaries and consumer data
@@ -194,18 +259,7 @@ Promise.all([
         .on("focus", function (event, state) {
 
             showTooltip(event, state);
-
-            const bounds = this.getBoundingClientRect();
-
-            tooltip
-                .style(
-                    "left",
-                    `${bounds.left + window.scrollX}px`
-                )
-                .style(
-                    "top",
-                    `${bounds.bottom + window.scrollY}px`
-                );
+            positionFocusedTooltip(this);
 
         })
 
@@ -249,10 +303,15 @@ Promise.all([
 
         });
 
-    // Draw the initial visualization
+    // Initialize state comparison controls
+    initializeStateDropdown();
+
+    d3.select("#clear-selection")
+        .on("click", clearSelection);
+
+    // Draw initial visualization
     updateMap();
 
-    // Update loading status
     d3.select("#status").text(
         `Loaded ${dataset.length} records covering ` +
         `${validIds.size} locations from 2008 to 2023.`
@@ -287,9 +346,9 @@ function updateMap() {
 
     const metric = metrics[selectedCategory];
 
-    // Diverging color scale for relative price indices
     if (metric.type === "index") {
 
+        // Diverging color scale centered at 100
         const maxDifference = d3.max(
             values,
             d => Math.abs(d - 100)
@@ -307,7 +366,7 @@ function updateMap() {
 
         // Sequential color scale for dollar amounts
         colorScale = d3.scaleSequential(
-            d3.interpolateBlues
+            d3.interpolateGreens
         ).domain([
             0,
             d3.max(values) || 1
@@ -329,6 +388,7 @@ function updateMap() {
 
         })
 
+        .interrupt()
         .transition()
         .duration(250)
 
@@ -346,14 +406,14 @@ function updateMap() {
 
         });
 
-    // Update the map title
+    // Update map title
     d3.select("#map-title").text(
         `${metric.label}: ${selectedYear}`
     );
 
     updateDescription();
     updateLegend();
-    updateSelectedState();
+    updateSelection();
 
 }
 
@@ -386,10 +446,9 @@ function updateDescription() {
 
 }
 
-// Create the color legend
+// Create the map color legend
 function updateLegend() {
 
-    // Remove the previous legend
     d3.select("#legend")
         .selectAll("*")
         .remove();
@@ -446,7 +505,6 @@ function updateLegend() {
         ? [min, 100, max]
         : [min, (min + max) / 2, max];
 
-    // Create legend axis
     const axis = d3.axisBottom(legendScale)
         .tickValues(tickValues)
         .tickFormat(d => formatValue(d))
@@ -457,7 +515,6 @@ function updateLegend() {
         .call(axis)
         .call(g => g.select(".domain").remove());
 
-    // Add legend explanation
     legendSvg.append("text")
         .attr("x", legendWidth / 2)
         .attr("y", 65)
@@ -488,15 +545,9 @@ function showTooltip(event, state) {
 
     let details = "";
 
-    if (metric.type === "index" && Number.isFinite(value)) {
+    if (metric.type === "index") {
 
-        const difference = value - 100;
-
-        details = difference === 0
-            ? "Equal to the national average"
-            : `${Math.abs(difference).toFixed(1)}% ` +
-            `${difference > 0 ? "above" : "below"} ` +
-            "the national average";
+        details = describePriceIndex(value);
 
     } else if (metric.type === "spending") {
 
@@ -508,11 +559,16 @@ function showTooltip(event, state) {
 
     }
 
+    const selectionHint = selectedStates.includes(record.state_id)
+        ? "Click to remove from comparison"
+        : "Click to add to comparison";
+
     tooltip.html(`
         <strong>${record.state}</strong><br>
         ${selectedYear}<br>
         ${metric.label}: ${formatValue(value)}<br>
-        ${details}
+        ${details}<br>
+        <small>${selectionHint}</small>
     `);
 
     tooltip.style("display", "block");
@@ -531,7 +587,6 @@ function moveTooltip(event) {
     let x = event.pageX + 15;
     let y = event.pageY + 15;
 
-    // Prevent tooltip from extending past the screen
     if (event.clientX + bounds.width + 15 > window.innerWidth) {
         x = event.pageX - bounds.width - 15;
     }
@@ -541,8 +596,31 @@ function moveTooltip(event) {
     }
 
     tooltip
-        .style("left", `${x}px`)
-        .style("top", `${y}px`);
+        .style("left", `${Math.max(window.scrollX, x)}px`)
+        .style("top", `${Math.max(window.scrollY, y)}px`);
+
+}
+
+// Position tooltip for keyboard navigation
+function positionFocusedTooltip(element) {
+
+    const bounds = element.getBoundingClientRect();
+    const tooltipBounds = tooltip.node().getBoundingClientRect();
+
+    const x = Math.max(
+        0,
+        Math.min(bounds.left, window.innerWidth - tooltipBounds.width)
+    );
+
+    let y = bounds.bottom + 10;
+
+    if (y + tooltipBounds.height > window.innerHeight) {
+        y = bounds.top - tooltipBounds.height - 10;
+    }
+
+    tooltip
+        .style("left", `${x + window.scrollX}px`)
+        .style("top", `${Math.max(0, y) + window.scrollY}px`);
 
 }
 
@@ -553,83 +631,551 @@ function hideTooltip() {
 
 }
 
-// Select or deselect a state
+// Initialize state dropdown
+function initializeStateDropdown() {
+
+    const states = Array.from(
+        new Map(
+            dataset.map(d => [d.state_id, d.state])
+        ),
+        ([id, name]) => ({ id, name })
+    ).sort((a, b) => d3.ascending(a.name, b.name));
+
+    const dropdown = d3.select("#state-select");
+
+    dropdown.selectAll("option.state-option")
+        .data(states)
+        .join("option")
+        .attr("class", "state-option")
+        .attr("value", d => d.id)
+        .text(d => d.name);
+
+    dropdown
+        .property("disabled", false)
+        .on("change", function () {
+
+            if (this.value !== "") {
+                toggleState(this.value);
+            }
+
+            this.value = "";
+
+        });
+
+}
+
+// Select or deselect a state from the map
 function selectState(state) {
 
-    const id = normalizeId(state.id);
+    toggleState(normalizeId(state.id));
 
-    selectedState = selectedState === id
-        ? null
-        : id;
+}
 
-    // Highlight selected state
+// Add or remove a state
+function toggleState(id) {
+
+    if (selectedStates.includes(id)) {
+
+        removeState(id);
+        return;
+
+    }
+
+    if (selectedStates.length >= maxSelectedStates) {
+
+        const message =
+            "You can compare up to three states. " +
+            "Remove a state before adding another.";
+
+        d3.select("#selection-message").text(message);
+        d3.select("#selected-state").text(message);
+
+        return;
+
+    }
+
+    if (!yearData.has(id)) {
+        return;
+    }
+
+    // Find an unused comparison color
+    const usedColors = Array.from(stateColors.values());
+
+    const availableColor = comparisonColors.find(
+        color => !usedColors.includes(color)
+    );
+
+    selectedStates.push(id);
+    stateColors.set(id, availableColor);
+
+    hideTooltip();
+    updateSelection();
+
+}
+
+// Remove a state
+function removeState(id) {
+
+    selectedStates = selectedStates.filter(
+        stateId => stateId !== id
+    );
+
+    stateColors.delete(id);
+
+    hideTooltip();
+    updateSelection();
+
+}
+
+// Clear all selected states
+function clearSelection() {
+
+    selectedStates = [];
+    stateColors.clear();
+
+    hideTooltip();
+    updateSelection();
+
+}
+
+// Update all linked selection components
+function updateSelection() {
+
+    updateMapSelection();
+    updateSelectedState();
+    updateSelectionControls();
+    updateStateSummary();
+    updateComparisonChart();
+
+}
+
+// Highlight selected states on the map
+function updateMapSelection() {
+
     svg.selectAll(".state")
         .classed("selected", d =>
-            normalizeId(d.id) === selectedState
+            selectedStates.includes(normalizeId(d.id))
+        )
+        .style("--selection-color", d =>
+            stateColors.get(normalizeId(d.id)) || null
         )
         .attr("aria-pressed", d =>
-            normalizeId(d.id) === selectedState
+            selectedStates.includes(normalizeId(d.id))
                 ? "true"
                 : "false"
         );
 
-    // Bring selected state border to the front
+    // Bring selected state borders to the foreground
     svg.selectAll(".state")
         .filter(d =>
-            normalizeId(d.id) === selectedState
+            selectedStates.includes(normalizeId(d.id))
         )
         .raise();
 
-    updateSelectedState();
-
 }
 
-// Update selected state information panel
+// Update information panel below the map
 function updateSelectedState() {
 
     const panel = d3.select("#selected-state");
 
-    if (selectedState === null) {
+    if (selectedStates.length === 0) {
 
-        panel.text("Click a state to explore its data.");
-
-        return;
-
-    }
-
-    const record = yearData.get(selectedState);
-
-    if (!record) {
-
-        panel.text("No data available for this state.");
+        panel.text(
+            "Click up to three states to compare their data."
+        );
 
         return;
 
     }
 
-    panel.html(`
-        <strong>${record.state}: ${selectedYear}</strong>
-        <br>
-        ${metrics[selectedCategory].label}:
-        ${formatValue(record[selectedCategory])}
-        <br>
-        Overall Cost of Living Index:
-        ${formatValue(
-        record.overall_price_index,
-        "overall_price_index"
-    )}
-        <br>
-        Total Annual Consumer Spending:
-        ${formatValue(
-        record.total_spending,
-        "total_spending"
-    )}
-        <br>
-        Real Per-Capita Income:
-        ${formatValue(
-        record.real_per_capita_income,
-        "real_per_capita_income"
-    )}
+    panel.selectAll("*").remove();
+
+    panel.append("strong")
+        .text(`Selected States: ${selectedYear}`);
+
+    selectedStates.forEach(id => {
+
+        const record = yearData.get(id);
+
+        if (!record) {
+            return;
+        }
+
+        panel.append("div")
+            .style("border-left", `4px solid ${stateColors.get(id)}`)
+            .style("padding-left", "10px")
+            .style("margin-top", "10px")
+            .text(
+                `${record.state}: ` +
+                `${metrics[selectedCategory].label} = ` +
+                formatValue(record[selectedCategory])
+            );
+
+    });
+
+}
+
+// Update selected state chips and dropdown
+function updateSelectionControls() {
+
+    d3.select("#selection-message")
+        .text(
+            `${selectedStates.length} of ` +
+            `${maxSelectedStates} states selected`
+        );
+
+    d3.select("#clear-selection")
+        .property("disabled", selectedStates.length === 0);
+
+    d3.select("#state-select")
+        .property(
+            "disabled",
+            selectedStates.length >= maxSelectedStates
+        )
+        .property("value", "");
+
+    d3.select("#state-select")
+        .selectAll("option.state-option")
+        .property("disabled", d =>
+            selectedStates.includes(d.id)
+        );
+
+    const container = d3.select("#selected-states");
+
+    container.selectAll("*").remove();
+
+    selectedStates.forEach(id => {
+
+        const record = yearData.get(id);
+
+        if (!record) {
+            return;
+        }
+
+        const chip = container.append("div")
+            .attr("class", "state-chip");
+
+        chip.append("span")
+            .attr("class", "state-color")
+            .style("background-color", stateColors.get(id));
+
+        chip.append("span")
+            .text(record.state);
+
+        chip.append("button")
+            .attr("class", "remove-state")
+            .attr("type", "button")
+            .attr("aria-label", `Remove ${record.state}`)
+            .text("×")
+            .on("click", () => removeState(id));
+
+    });
+
+}
+
+// Display summary cards for selected states
+function updateStateSummary() {
+
+    const container = d3.select("#state-summary");
+
+    container.selectAll("*").remove();
+
+    selectedStates.forEach(id => {
+
+        const record = yearData.get(id);
+
+        if (!record) {
+            return;
+        }
+
+        const card = container.append("div")
+            .attr("class", "summary-card")
+            .style("border-top-color", stateColors.get(id));
+
+        card.append("h3")
+            .text(record.state);
+
+        addSummaryMetric(
+            card,
+            "Cost of Living Index",
+            formatValue(
+                record.overall_price_index,
+                "overall_price_index"
+            ),
+            describePriceIndex(record.overall_price_index)
+        );
+
+        addSummaryMetric(
+            card,
+            "Annual Consumer Spending",
+            formatValue(
+                record.total_spending,
+                "total_spending"
+            ),
+            "Per person, current dollars"
+        );
+
+        addSummaryMetric(
+            card,
+            "Real Per-Capita Income",
+            formatValue(
+                record.real_per_capita_income,
+                "real_per_capita_income"
+            ),
+            "Annual income adjusted for prices"
+        );
+
+    });
+
+}
+
+// Helper function for summary card metrics
+function addSummaryMetric(card, label, value, detail) {
+
+    const metric = card.append("div")
+        .attr("class", "summary-metric");
+
+    metric.append("span")
+        .attr("class", "summary-label")
+        .text(label);
+
+    metric.append("span")
+        .attr("class", "summary-value")
+        .text(value);
+
+    metric.append("span")
+        .attr("class", "summary-detail")
+        .text(detail);
+
+}
+
+// Draw grouped horizontal bar chart
+function updateComparisonChart() {
+
+    const container = d3.select("#comparison-chart");
+
+    container.selectAll("*").remove();
+
+    d3.select("#comparison-title")
+        .text(`Annual Consumer Spending: ${selectedYear}`);
+
+    // Show instructions if no states are selected
+    if (selectedStates.length === 0) {
+
+        d3.select("#comparison-empty")
+            .style("display", "block");
+
+        return;
+
+    }
+
+    d3.select("#comparison-empty")
+        .style("display", "none");
+
+    // Get records for the selected states
+    const selectedRecords = selectedStates
+        .map(id => yearData.get(id))
+        .filter(Boolean);
+
+    // Create chart data for each expense category
+    const chartData = comparisonCategories.map(category => ({
+
+        category: category.label,
+
+        values: selectedRecords.map(record => ({
+
+            state: record.state,
+            state_id: record.state_id,
+            category: category.label,
+            value: record[category.key]
+
+        }))
+
+    }));
+
+    // Chart dimensions
+    const chartWidth = 960;
+
+    const groupHeight = Math.max(
+        65,
+        selectedStates.length * 28 + 20
+    );
+
+    const chartHeight =
+        comparisonCategories.length * groupHeight + 70;
+
+    const margin = {
+        top: 15,
+        right: 100,
+        bottom: 55,
+        left: 205
+    };
+
+    const innerWidth =
+        chartWidth - margin.left - margin.right;
+
+    const innerHeight =
+        chartHeight - margin.top - margin.bottom;
+
+    const chartSvg = container.append("svg")
+        .attr(
+            "viewBox",
+            `0 0 ${chartWidth} ${chartHeight}`
+        )
+        .attr("role", "group")
+        .attr(
+            "aria-label",
+            `Consumer spending comparison for ${selectedYear}`
+        );
+
+    const chart = chartSvg.append("g")
+        .attr(
+            "transform",
+            `translate(${margin.left}, ${margin.top})`
+        );
+
+    // Use a consistent dollar scale across all states and years
+    const maxValue = d3.max(dataset, record =>
+        d3.max(comparisonCategories, category =>
+            record[category.key]
+        )
+    ) || 1;
+
+    // Horizontal dollar scale
+    const x = d3.scaleLinear()
+        .domain([0, maxValue])
+        .nice()
+        .range([0, innerWidth]);
+
+    // Outer scale for expense categories
+    const yCategory = d3.scaleBand()
+        .domain(comparisonCategories.map(d => d.label))
+        .range([0, innerHeight])
+        .paddingInner(0.25)
+        .paddingOuter(0.1);
+
+    // Inner scale for states within each category
+    const yState = d3.scaleBand()
+        .domain(selectedStates)
+        .range([0, yCategory.bandwidth()])
+        .padding(0.15);
+
+    // Draw vertical grid lines
+    chart.append("g")
+        .attr("class", "chart-grid")
+        .attr("transform", `translate(0, ${innerHeight})`)
+        .call(
+            d3.axisBottom(x)
+                .ticks(6)
+                .tickSize(-innerHeight)
+                .tickFormat("")
+        );
+
+    // Create a group for each spending category
+    const groups = chart.selectAll(".category-group")
+        .data(chartData)
+        .join("g")
+        .attr("class", "category-group")
+        .attr(
+            "transform",
+            d => `translate(0, ${yCategory(d.category)})`
+        );
+
+    // Draw spending bars
+    groups.selectAll(".comparison-bar")
+        .data(d => d.values)
+        .join("rect")
+        .attr("class", "comparison-bar")
+        .attr("x", 0)
+        .attr("y", d => yState(d.state_id))
+        .attr("height", yState.bandwidth())
+        .attr("width", d => x(d.value))
+        .attr("fill", d => stateColors.get(d.state_id))
+        .attr("tabindex", 0)
+        .attr("role", "img")
+        .attr("aria-label", d =>
+            `${d.state}, ${d.category}: ` +
+            d3.format("$,.0f")(d.value)
+        )
+
+        .on("mouseover", showBarTooltip)
+
+        .on("mousemove", moveTooltip)
+
+        .on("mouseout", hideTooltip)
+
+        .on("focus", function (event, d) {
+
+            showBarTooltip(event, d);
+            positionFocusedTooltip(this);
+
+        })
+
+        .on("blur", hideTooltip);
+
+    // Add exact dollar labels at the end of each bar
+    groups.selectAll(".bar-label")
+        .data(d => d.values)
+        .join("text")
+        .attr("class", "bar-label")
+        .attr("x", d => x(d.value) + 7)
+        .attr("y", d =>
+            yState(d.state_id) + yState.bandwidth() / 2
+        )
+        .attr("dominant-baseline", "middle")
+        .attr("font-size", 12)
+        .attr("fill", "#243447")
+        .text(d => d3.format("$,.0f")(d.value));
+
+    // Draw expense category labels
+    chart.append("g")
+        .attr("class", "chart-axis")
+        .call(
+            d3.axisLeft(yCategory)
+                .tickSize(0)
+                .tickPadding(10)
+        )
+        .call(g => g.select(".domain").remove());
+
+    // Draw horizontal dollar axis
+    chart.append("g")
+        .attr("class", "chart-axis")
+        .attr(
+            "transform",
+            `translate(0, ${innerHeight})`
+        )
+        .call(
+            d3.axisBottom(x)
+                .ticks(6)
+                .tickFormat(d => d3.format("$,.0f")(d))
+        );
+
+    // Add axis label
+    chart.append("text")
+        .attr("x", innerWidth / 2)
+        .attr("y", innerHeight + 43)
+        .attr("text-anchor", "middle")
+        .attr("font-size", 13)
+        .attr("fill", "#667788")
+        .text("Annual Spending per Person (USD)");
+
+}
+
+// Show tooltip for comparison bars
+function showBarTooltip(event, d) {
+
+    tooltip.html(`
+        <strong>${d.state}</strong><br>
+        ${selectedYear}<br>
+        ${d.category}<br>
+        ${d3.format("$,.0f")(d.value)} per person annually
     `);
+
+    tooltip.style("display", "block");
+
+    if (event.type === "mouseover") {
+        moveTooltip(event);
+    }
 
 }
