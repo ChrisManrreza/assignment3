@@ -214,7 +214,6 @@ input:focus-visible {
     margin-bottom: 0;
 }
 
-/* State comparison controls */
 
 .comparison-controls {
     display: flex;
@@ -268,7 +267,6 @@ input:focus-visible {
     color: #172b3a;
 }
 
-/* State summary cards */
 
 #state-summary {
     display: grid;
@@ -322,7 +320,6 @@ input:focus-visible {
     margin-top: 5px;
 }
 
-/* Comparison chart */
 
 #comparison-title {
     margin-top: 25px;
@@ -393,7 +390,61 @@ input:focus-visible {
     margin-top: 20px;
 }
 
-/* Sources and footer */
+
+#trend-title {
+    margin-top: 25px;
+    margin-bottom: 5px;
+}
+
+#trend-chart {
+    width: 100%;
+    overflow-x: auto;
+}
+
+#trend-chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-width: 580px;
+}
+
+#trend-empty {
+    padding: 45px 20px;
+    background-color: #f4f6f8;
+    border: 1px dashed #b9c4cf;
+    color: #667788;
+    text-align: center;
+    line-height: 1.7;
+}
+
+.trend-line {
+    fill: none;
+    stroke-width: 3px;
+}
+
+.trend-point {
+    cursor: pointer;
+}
+
+.trend-point:hover,
+.trend-point:focus {
+    stroke: #172b3a;
+    stroke-width: 2px;
+    outline: none;
+}
+
+.trend-selected-year {
+    stroke: #243447;
+    stroke-width: 1.5px;
+    stroke-dasharray: 5 4;
+}
+
+.trend-reference {
+    stroke: #667788;
+    stroke-width: 1.5px;
+    stroke-dasharray: 6 4;
+}
+
 
 .sources {
     font-size: 14px;

@@ -1,13 +1,10 @@
 
-// Map dimensions
 const width = 960;
 const height = 580;
 
-// Current visualization settings
 let selectedYear = 2023;
 let selectedCategory = "overall_price_index";
 
-// State comparison settings
 let selectedStates = [];
 const maxSelectedStates = 3;
 
@@ -19,13 +16,11 @@ const comparisonColors = [
 
 const stateColors = new Map();
 
-// Data variables
 let dataset = [];
 let stateFeatures = [];
 let yearData = new Map();
 let colorScale;
 
-// Metric labels and types
 const metrics = {
     overall_price_index: {
         label: "Overall Cost of Living",
@@ -89,7 +84,6 @@ const metrics = {
     }
 };
 
-// Categories displayed in the comparison chart
 const comparisonCategories = [
     {
         key: "housing_utilities",
@@ -125,7 +119,6 @@ const comparisonCategories = [
     }
 ];
 
-// Create map SVG
 const svg = d3.select("#map")
     .append("svg")
     .attr("viewBox", `0 0 ${width} ${height}`)
@@ -134,24 +127,20 @@ const svg = d3.select("#map")
 
 const tooltip = d3.select("#tooltip");
 
-// Geographic projection
 const projection = d3.geoAlbersUsa();
 
 const path = d3.geoPath()
     .projection(projection);
 
-// Dataset URLs
 const mapURL =
     "https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json";
 
 const dataURL = "data/cost_of_living.csv";
 
-// Normalize state FIPS codes
 function normalizeId(id) {
     return String(id).trim().padStart(2, "0");
 }
 
-// Format values according to category
 function formatValue(value, category = selectedCategory) {
 
     if (!Number.isFinite(value)) {
@@ -165,7 +154,6 @@ function formatValue(value, category = selectedCategory) {
     return d3.format("$,.0f")(value);
 }
 
-// Describe a price index relative to the national average
 function describePriceIndex(value) {
 
     if (!Number.isFinite(value)) {
@@ -183,7 +171,6 @@ function describePriceIndex(value) {
         "the national average";
 }
 
-// Load geographic boundaries and consumer data
 Promise.all([
 
     d3.csv(dataURL, row => {
@@ -220,7 +207,6 @@ Promise.all([
         dataset.map(d => d.state_id)
     );
 
-    // Keep only the 50 states and Washington, DC
     stateFeatures = topojson.feature(
         us,
         us.objects.states
@@ -230,7 +216,6 @@ Promise.all([
 
     console.log("States loaded:", stateFeatures.length);
 
-    // Fit the map inside the SVG
     projection.fitExtent(
         [[15, 15], [width - 15, height - 15]],
         {
@@ -239,7 +224,6 @@ Promise.all([
         }
     );
 
-    // Draw state boundaries
     svg.selectAll(".state")
         .data(stateFeatures)
         .join("path")
@@ -278,7 +262,6 @@ Promise.all([
 
         });
 
-    // Category dropdown
     d3.select("#category")
         .on("change", function () {
 
@@ -289,7 +272,6 @@ Promise.all([
 
         });
 
-    // Year slider
     d3.select("#year")
         .on("input", function () {
 
@@ -303,13 +285,11 @@ Promise.all([
 
         });
 
-    // Initialize state comparison controls
     initializeStateDropdown();
 
     d3.select("#clear-selection")
         .on("click", clearSelection);
 
-    // Draw initial visualization
     updateMap();
 
     d3.select("#status").text(
@@ -326,20 +306,16 @@ Promise.all([
 
 });
 
-// Update the map
 function updateMap() {
 
-    // Filter data by selected year
     const filteredData = dataset.filter(
         d => d.year === selectedYear
     );
 
-    // Create a lookup table using state FIPS codes
     yearData = new Map(
         filteredData.map(d => [d.state_id, d])
     );
 
-    // Use all years to maintain consistent colors over time
     const values = dataset
         .map(d => d[selectedCategory])
         .filter(Number.isFinite);
@@ -348,7 +324,6 @@ function updateMap() {
 
     if (metric.type === "index") {
 
-        // Diverging color scale centered at 100
         const maxDifference = d3.max(
             values,
             d => Math.abs(d - 100)
@@ -364,7 +339,6 @@ function updateMap() {
 
     } else {
 
-        // Sequential color scale for dollar amounts
         colorScale = d3.scaleSequential(
             d3.interpolateGreens
         ).domain([
@@ -374,7 +348,6 @@ function updateMap() {
 
     }
 
-    // Update state colors and accessibility labels
     svg.selectAll(".state")
 
         .attr("aria-label", state => {
@@ -406,7 +379,6 @@ function updateMap() {
 
         });
 
-    // Update map title
     d3.select("#map-title").text(
         `${metric.label}: ${selectedYear}`
     );
@@ -417,7 +389,6 @@ function updateMap() {
 
 }
 
-// Update the metric description
 function updateDescription() {
 
     const metric = metrics[selectedCategory];
@@ -446,7 +417,6 @@ function updateDescription() {
 
 }
 
-// Create the map color legend
 function updateLegend() {
 
     d3.select("#legend")
@@ -475,7 +445,6 @@ function updateLegend() {
         .domain([min, max])
         .range([20, legendWidth - 20]);
 
-    // Create gradient
     const gradient = legendSvg
         .append("defs")
         .append("linearGradient")
@@ -491,7 +460,6 @@ function updateLegend() {
             colorScale(min + d * (max - min))
         );
 
-    // Draw gradient rectangle
     legendSvg.append("rect")
         .attr("x", 20)
         .attr("y", 10)
@@ -529,7 +497,6 @@ function updateLegend() {
 
 }
 
-// Show tooltip when hovering over a state
 function showTooltip(event, state) {
 
     const record = yearData.get(
@@ -579,7 +546,6 @@ function showTooltip(event, state) {
 
 }
 
-// Move tooltip with the mouse
 function moveTooltip(event) {
 
     const bounds = tooltip.node().getBoundingClientRect();
@@ -601,7 +567,6 @@ function moveTooltip(event) {
 
 }
 
-// Position tooltip for keyboard navigation
 function positionFocusedTooltip(element) {
 
     const bounds = element.getBoundingClientRect();
@@ -624,14 +589,12 @@ function positionFocusedTooltip(element) {
 
 }
 
-// Hide tooltip
 function hideTooltip() {
 
     tooltip.style("display", "none");
 
 }
 
-// Initialize state dropdown
 function initializeStateDropdown() {
 
     const states = Array.from(
@@ -664,14 +627,12 @@ function initializeStateDropdown() {
 
 }
 
-// Select or deselect a state from the map
 function selectState(state) {
 
     toggleState(normalizeId(state.id));
 
 }
 
-// Add or remove a state
 function toggleState(id) {
 
     if (selectedStates.includes(id)) {
@@ -698,7 +659,6 @@ function toggleState(id) {
         return;
     }
 
-    // Find an unused comparison color
     const usedColors = Array.from(stateColors.values());
 
     const availableColor = comparisonColors.find(
@@ -713,7 +673,6 @@ function toggleState(id) {
 
 }
 
-// Remove a state
 function removeState(id) {
 
     selectedStates = selectedStates.filter(
@@ -727,7 +686,6 @@ function removeState(id) {
 
 }
 
-// Clear all selected states
 function clearSelection() {
 
     selectedStates = [];
@@ -738,7 +696,6 @@ function clearSelection() {
 
 }
 
-// Update all linked selection components
 function updateSelection() {
 
     updateMapSelection();
@@ -746,10 +703,10 @@ function updateSelection() {
     updateSelectionControls();
     updateStateSummary();
     updateComparisonChart();
+    updateTrendChart();
 
 }
 
-// Highlight selected states on the map
 function updateMapSelection() {
 
     svg.selectAll(".state")
@@ -765,7 +722,6 @@ function updateMapSelection() {
                 : "false"
         );
 
-    // Bring selected state borders to the foreground
     svg.selectAll(".state")
         .filter(d =>
             selectedStates.includes(normalizeId(d.id))
@@ -774,7 +730,6 @@ function updateMapSelection() {
 
 }
 
-// Update information panel below the map
 function updateSelectedState() {
 
     const panel = d3.select("#selected-state");
@@ -816,7 +771,6 @@ function updateSelectedState() {
 
 }
 
-// Update selected state chips and dropdown
 function updateSelectionControls() {
 
     d3.select("#selection-message")
@@ -874,7 +828,6 @@ function updateSelectionControls() {
 
 }
 
-// Display summary cards for selected states
 function updateStateSummary() {
 
     const container = d3.select("#state-summary");
@@ -930,7 +883,6 @@ function updateStateSummary() {
 
 }
 
-// Helper function for summary card metrics
 function addSummaryMetric(card, label, value, detail) {
 
     const metric = card.append("div")
@@ -950,7 +902,6 @@ function addSummaryMetric(card, label, value, detail) {
 
 }
 
-// Draw grouped horizontal bar chart
 function updateComparisonChart() {
 
     const container = d3.select("#comparison-chart");
@@ -960,7 +911,6 @@ function updateComparisonChart() {
     d3.select("#comparison-title")
         .text(`Annual Consumer Spending: ${selectedYear}`);
 
-    // Show instructions if no states are selected
     if (selectedStates.length === 0) {
 
         d3.select("#comparison-empty")
@@ -973,12 +923,10 @@ function updateComparisonChart() {
     d3.select("#comparison-empty")
         .style("display", "none");
 
-    // Get records for the selected states
     const selectedRecords = selectedStates
         .map(id => yearData.get(id))
         .filter(Boolean);
 
-    // Create chart data for each expense category
     const chartData = comparisonCategories.map(category => ({
 
         category: category.label,
@@ -994,7 +942,6 @@ function updateComparisonChart() {
 
     }));
 
-    // Chart dimensions
     const chartWidth = 960;
 
     const groupHeight = Math.max(
@@ -1035,33 +982,28 @@ function updateComparisonChart() {
             `translate(${margin.left}, ${margin.top})`
         );
 
-    // Use a consistent dollar scale across all states and years
     const maxValue = d3.max(dataset, record =>
         d3.max(comparisonCategories, category =>
             record[category.key]
         )
     ) || 1;
 
-    // Horizontal dollar scale
     const x = d3.scaleLinear()
         .domain([0, maxValue])
         .nice()
         .range([0, innerWidth]);
 
-    // Outer scale for expense categories
     const yCategory = d3.scaleBand()
         .domain(comparisonCategories.map(d => d.label))
         .range([0, innerHeight])
         .paddingInner(0.25)
         .paddingOuter(0.1);
 
-    // Inner scale for states within each category
     const yState = d3.scaleBand()
         .domain(selectedStates)
         .range([0, yCategory.bandwidth()])
         .padding(0.15);
 
-    // Draw vertical grid lines
     chart.append("g")
         .attr("class", "chart-grid")
         .attr("transform", `translate(0, ${innerHeight})`)
@@ -1072,7 +1014,6 @@ function updateComparisonChart() {
                 .tickFormat("")
         );
 
-    // Create a group for each spending category
     const groups = chart.selectAll(".category-group")
         .data(chartData)
         .join("g")
@@ -1082,7 +1023,6 @@ function updateComparisonChart() {
             d => `translate(0, ${yCategory(d.category)})`
         );
 
-    // Draw spending bars
     groups.selectAll(".comparison-bar")
         .data(d => d.values)
         .join("rect")
@@ -1114,7 +1054,6 @@ function updateComparisonChart() {
 
         .on("blur", hideTooltip);
 
-    // Add exact dollar labels at the end of each bar
     groups.selectAll(".bar-label")
         .data(d => d.values)
         .join("text")
@@ -1128,7 +1067,6 @@ function updateComparisonChart() {
         .attr("fill", "#243447")
         .text(d => d3.format("$,.0f")(d.value));
 
-    // Draw expense category labels
     chart.append("g")
         .attr("class", "chart-axis")
         .call(
@@ -1138,7 +1076,6 @@ function updateComparisonChart() {
         )
         .call(g => g.select(".domain").remove());
 
-    // Draw horizontal dollar axis
     chart.append("g")
         .attr("class", "chart-axis")
         .attr(
@@ -1151,7 +1088,6 @@ function updateComparisonChart() {
                 .tickFormat(d => d3.format("$,.0f")(d))
         );
 
-    // Add axis label
     chart.append("text")
         .attr("x", innerWidth / 2)
         .attr("y", innerHeight + 43)
@@ -1162,7 +1098,6 @@ function updateComparisonChart() {
 
 }
 
-// Show tooltip for comparison bars
 function showBarTooltip(event, d) {
 
     tooltip.html(`
@@ -1170,6 +1105,328 @@ function showBarTooltip(event, d) {
         ${selectedYear}<br>
         ${d.category}<br>
         ${d3.format("$,.0f")(d.value)} per person annually
+    `);
+
+    tooltip.style("display", "block");
+
+    if (event.type === "mouseover") {
+        moveTooltip(event);
+    }
+
+}
+
+function updateTrendChart() {
+
+    const container = d3.select("#trend-chart");
+
+    container.selectAll("*").remove();
+
+    d3.select("#trend-title")
+        .text(
+            selectedStates.length === 0
+                ? "Select states to view historical trends"
+                : `${metrics[selectedCategory].label}, 2008-2023`
+        );
+
+    d3.select("#trend-description")
+        .text(
+            metrics[selectedCategory].type === "index"
+                ? "Relative price levels, with the U.S. national average set to 100."
+                : "Annual values per person. Dollar values are not inflation-adjusted."
+        );
+
+    d3.select("#trend-note")
+        .text(
+            metrics[selectedCategory].type === "index"
+                ? "A price index of 100 equals the national average. " +
+                  "These values show relative price levels, not absolute inflation."
+                : "Consumer spending and income values are shown in current " +
+                  "U.S. dollars and should not be interpreted as inflation-adjusted changes."
+        );
+
+    if (selectedStates.length === 0) {
+
+        d3.select("#trend-empty")
+            .style("display", "block");
+
+        return;
+
+    }
+
+    d3.select("#trend-empty")
+        .style("display", "none");
+
+    const chartWidth = 960;
+    const chartHeight = 430;
+
+    const margin = {
+        top: 20,
+        right: 145,
+        bottom: 65,
+        left: 85
+    };
+
+    const innerWidth =
+        chartWidth - margin.left - margin.right;
+
+    const innerHeight =
+        chartHeight - margin.top - margin.bottom;
+
+    const chartData = selectedStates.map(id => {
+
+        const records = dataset
+            .filter(d => d.state_id === id)
+            .sort((a, b) => d3.ascending(a.year, b.year));
+
+        return {
+            stateId: id,
+            state: records[0]?.state || "",
+            values: records
+                .filter(d => Number.isFinite(d[selectedCategory]))
+                .map(d => ({
+                    year: d.year,
+                    value: d[selectedCategory]
+                }))
+        };
+
+    });
+
+    const chartSvg = container.append("svg")
+        .attr("viewBox", `0 0 ${chartWidth} ${chartHeight}`)
+        .attr("role", "group")
+        .attr(
+            "aria-label",
+            `Historical trend chart for ${metrics[selectedCategory].label}`
+        );
+
+    const chart = chartSvg.append("g")
+        .attr(
+            "transform",
+            `translate(${margin.left}, ${margin.top})`
+        );
+
+    const x = d3.scaleLinear()
+        .domain([2008, 2023])
+        .range([0, innerWidth]);
+
+    const allValues = chartData.flatMap(d =>
+        d.values.map(point => point.value)
+    );
+
+    let y;
+
+    if (metrics[selectedCategory].type === "index") {
+
+        const extent = d3.extent(allValues);
+        const low = Math.min(100, extent[0]) - 2;
+        const high = Math.max(100, extent[1]) + 2;
+
+        y = d3.scaleLinear()
+            .domain([low, high])
+            .nice()
+            .range([innerHeight, 0]);
+
+    } else {
+
+        y = d3.scaleLinear()
+            .domain([0, d3.max(allValues) || 1])
+            .nice()
+            .range([innerHeight, 0]);
+
+    }
+
+    chart.append("g")
+        .attr("class", "chart-grid")
+        .call(
+            d3.axisLeft(y)
+                .ticks(6)
+                .tickSize(-innerWidth)
+                .tickFormat("")
+        );
+
+    chart.append("g")
+        .attr("class", "chart-axis")
+        .call(
+            d3.axisLeft(y)
+                .ticks(6)
+                .tickFormat(d =>
+                    metrics[selectedCategory].type === "index"
+                        ? d3.format(".0f")(d)
+                        : d3.format("$,.0f")(d)
+                )
+        )
+        .call(g => g.select(".domain").remove());
+
+    chart.append("g")
+        .attr("class", "chart-axis")
+        .attr("transform", `translate(0, ${innerHeight})`)
+        .call(
+            d3.axisBottom(x)
+                .tickValues(d3.range(2008, 2024, 2))
+                .tickFormat(d3.format("d"))
+        );
+
+    chart.append("text")
+        .attr("x", innerWidth / 2)
+        .attr("y", innerHeight + 50)
+        .attr("text-anchor", "middle")
+        .attr("font-size", 13)
+        .attr("fill", "#667788")
+        .text("Year");
+
+    const yAxisLabel =
+        metrics[selectedCategory].type === "index"
+            ? "Regional Price Index (U.S. average = 100)"
+            : metrics[selectedCategory].type === "income"
+                ? "Real Income per Person (USD)"
+                : "Spending per Person (Current USD)";
+
+    chart.append("text")
+        .attr("transform", "rotate(-90)")
+        .attr("x", -innerHeight / 2)
+        .attr("y", -68)
+        .attr("text-anchor", "middle")
+        .attr("font-size", 13)
+        .attr("fill", "#667788")
+        .text(yAxisLabel);
+
+    if (metrics[selectedCategory].type === "index") {
+
+        chart.append("line")
+            .attr("class", "trend-reference")
+            .attr("x1", 0)
+            .attr("x2", innerWidth)
+            .attr("y1", y(100))
+            .attr("y2", y(100));
+
+        chart.append("text")
+            .attr("x", innerWidth - 4)
+            .attr("y", y(100) - 8)
+            .attr("text-anchor", "end")
+            .attr("font-size", 12)
+            .attr("fill", "#667788")
+            .text("National average: 100");
+
+    }
+
+    chart.append("line")
+        .attr("class", "trend-selected-year")
+        .attr("x1", x(selectedYear))
+        .attr("x2", x(selectedYear))
+        .attr("y1", 0)
+        .attr("y2", innerHeight);
+
+    const line = d3.line()
+        .x(d => x(d.year))
+        .y(d => y(d.value));
+
+    const stateGroups = chart.selectAll(".trend-state")
+        .data(chartData)
+        .join("g")
+        .attr("class", "trend-state");
+
+    stateGroups.append("path")
+        .attr("class", "trend-line")
+        .attr("d", d => line(d.values))
+        .attr("stroke", d => stateColors.get(d.stateId));
+
+    stateGroups.selectAll(".trend-point")
+        .data(d => d.values.map(point => ({
+            ...point,
+            state: d.state,
+            stateId: d.stateId
+        })))
+        .join("circle")
+        .attr("class", "trend-point")
+        .attr("cx", d => x(d.year))
+        .attr("cy", d => y(d.value))
+        .attr("r", d => d.year === selectedYear ? 7 : 4.5)
+        .attr("fill", d => stateColors.get(d.stateId))
+        .attr("tabindex", 0)
+        .attr("role", "button")
+        .attr("aria-label", d =>
+            `${d.state}, ${d.year}: ` +
+            formatValue(d.value)
+        )
+
+        .on("mouseover", showTrendTooltip)
+
+        .on("mousemove", moveTooltip)
+
+        .on("mouseout", hideTooltip)
+
+        .on("focus", function (event, d) {
+
+            showTrendTooltip(event, d);
+            positionFocusedTooltip(this);
+
+        })
+
+        .on("blur", hideTooltip)
+
+        .on("click", function (event, d) {
+
+            d3.select("#year")
+                .property("value", d.year)
+                .dispatch("input");
+
+        })
+
+        .on("keydown", function (event, d) {
+
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+
+                d3.select("#year")
+                    .property("value", d.year)
+                    .dispatch("input");
+            }
+
+        });
+
+    const legend = chartSvg.append("g")
+        .attr(
+            "transform",
+            `translate(${chartWidth - margin.right + 25}, ${margin.top + 20})`
+        );
+
+    const legendItems = legend.selectAll(".trend-legend")
+        .data(chartData)
+        .join("g")
+        .attr("class", "trend-legend")
+        .attr("transform", (d, i) => `translate(0, ${i * 28})`);
+
+    legendItems.append("line")
+        .attr("x1", 0)
+        .attr("x2", 22)
+        .attr("y1", 0)
+        .attr("y2", 0)
+        .attr("stroke", d => stateColors.get(d.stateId))
+        .attr("stroke-width", 3);
+
+    legendItems.append("circle")
+        .attr("cx", 11)
+        .attr("cy", 0)
+        .attr("r", 4)
+        .attr("fill", d => stateColors.get(d.stateId));
+
+    legendItems.append("text")
+        .attr("x", 29)
+        .attr("y", 4)
+        .attr("font-size", 12)
+        .attr("fill", "#243447")
+        .text(d => d.state);
+
+}
+
+function showTrendTooltip(event, d) {
+
+    const metric = metrics[selectedCategory];
+
+    tooltip.html(`
+        <strong>${d.state}</strong><br>
+        ${d.year}<br>
+        ${metric.label}: ${formatValue(d.value)}
     `);
 
     tooltip.style("display", "block");
