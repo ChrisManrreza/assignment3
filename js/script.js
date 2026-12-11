@@ -1,4 +1,5 @@
 
+//Initial map settings
 const width = 960;
 const height = 580;
 
@@ -20,6 +21,8 @@ let dataset = [];
 let stateFeatures = [];
 let yearData = new Map();
 let colorScale;
+
+// Available metrics and their data types
 
 const metrics = {
     overall_price_index: {
@@ -84,6 +87,8 @@ const metrics = {
     }
 };
 
+//categories used in the comparison chart
+
 const comparisonCategories = [
     {
         key: "housing_utilities",
@@ -137,6 +142,8 @@ const mapURL =
 
 const dataURL = "data/cost_of_living.csv";
 
+// Standardize state IDs to two digits
+
 function normalizeId(id) {
     return String(id).trim().padStart(2, "0");
 }
@@ -171,6 +178,8 @@ function describePriceIndex(value) {
         "the national average";
 }
 
+// load the dataset and geographic boundaries
+
 Promise.all([
 
     d3.csv(dataURL, row => {
@@ -203,9 +212,12 @@ Promise.all([
 
     console.log("Dataset loaded:", dataset.length);
 
+    // match geographic boundaries with available data
+
     const validIds = new Set(
         dataset.map(d => d.state_id)
     );
+
 
     stateFeatures = topojson.feature(
         us,
@@ -223,6 +235,8 @@ Promise.all([
             features: stateFeatures
         }
     );
+
+    //Draw states and add map interactions
 
     svg.selectAll(".state")
         .data(stateFeatures)
@@ -315,6 +329,8 @@ function updateMap() {
     yearData = new Map(
         filteredData.map(d => [d.state_id, d])
     );
+
+    // keep the color scale consistent across years
 
     const values = dataset
         .map(d => d[selectedCategory])
@@ -659,6 +675,8 @@ function toggleState(id) {
         return;
     }
 
+    // assign an unused color to the selected state
+
     const usedColors = Array.from(stateColors.values());
 
     const availableColor = comparisonColors.find(
@@ -695,6 +713,8 @@ function clearSelection() {
     updateSelection();
 
 }
+
+//Update all visualizations when the selection changes
 
 function updateSelection() {
 
@@ -902,6 +922,8 @@ function addSummaryMetric(card, label, value, detail) {
 
 }
 
+// create and update the spending comparison chart
+
 function updateComparisonChart() {
 
     const container = d3.select("#comparison-chart");
@@ -981,6 +1003,8 @@ function updateComparisonChart() {
             "transform",
             `translate(${margin.left}, ${margin.top})`
         );
+
+        // keep the spending scale consistent across years
 
     const maxValue = d3.max(dataset, record =>
         d3.max(comparisonCategories, category =>
@@ -1115,6 +1139,8 @@ function showBarTooltip(event, d) {
 
 }
 
+// create and update the historical trend chart
+
 function updateTrendChart() {
 
     const container = d3.select("#trend-chart");
@@ -1171,6 +1197,8 @@ function updateTrendChart() {
 
     const innerHeight =
         chartHeight - margin.top - margin.bottom;
+
+    //Collect historical data for selected states
 
     const chartData = selectedStates.map(id => {
 
@@ -1315,6 +1343,8 @@ function updateTrendChart() {
         .attr("x2", x(selectedYear))
         .attr("y1", 0)
         .attr("y2", innerHeight);
+
+    // Draw historical trend lines
 
     const line = d3.line()
         .x(d => x(d.year))
