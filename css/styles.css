@@ -1,4 +1,5 @@
 
+/* general page styling */
 * {
     box-sizing: border-box;
 }
@@ -10,6 +11,7 @@ body {
     color: #243447;
 }
 
+/* header styling */
 header {
     background-color: #18354a;
     color: white;
@@ -31,7 +33,7 @@ header p {
     margin: 0;
     color: #d8e4ed;
 }
-
+/* main page layout */
 main {
     max-width: 1100px;
     margin: 0 auto;
@@ -49,13 +51,13 @@ h2 {
 p {
     line-height: 1.7;
 }
-
+/*Visualization containers */
 .visualization {
     background-color: white;
     border: 1px solid #dce2e8;
     padding: 25px;
 }
-
+/*Dropdown and button controls */
 .controls {
     display: flex;
     flex-wrap: wrap;
@@ -105,14 +107,14 @@ button:disabled {
     color: #667788;
     cursor: not-allowed;
 }
-
+/* keyboard accessibility */
 button:focus-visible,
 select:focus-visible,
 input:focus-visible {
     outline: 2px solid #285f85;
     outline-offset: 3px;
 }
-
+/* year slider */
 .year-control {
     flex: 1;
     min-width: 220px;
@@ -131,7 +133,7 @@ input:focus-visible {
     color: #667788;
     font-size: 12px;
 }
-
+/* interactive map styling */
 #map-title {
     text-align: center;
     margin-top: 25px;
@@ -150,7 +152,7 @@ input:focus-visible {
     width: 100%;
     height: auto;
 }
-
+/*State hover and selection styling */
 .state {
     stroke: white;
     stroke-width: 0.8px;
@@ -172,7 +174,7 @@ input:focus-visible {
     stroke: #172b3a;
     stroke-width: 3px;
 }
-
+/* map legend */
 #legend {
     display: flex;
     justify-content: center;
@@ -183,7 +185,7 @@ input:focus-visible {
     max-width: 100%;
     height: auto;
 }
-
+/*  tooltip styling */
 #tooltip {
     position: absolute;
     display: none;
@@ -200,7 +202,7 @@ input:focus-visible {
 #tooltip strong {
     font-size: 16px;
 }
-
+/*Selected state information */
 #selected-state {
     background-color: #f4f6f8;
     border-left: 4px solid #285f85;
@@ -214,7 +216,7 @@ input:focus-visible {
     margin-bottom: 0;
 }
 
-
+/* state comparison controls */
 .comparison-controls {
     display: flex;
     flex-wrap: wrap;
@@ -267,7 +269,7 @@ input:focus-visible {
     color: #172b3a;
 }
 
-
+/* selected state summary cards */
 #state-summary {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -320,7 +322,7 @@ input:focus-visible {
     margin-top: 5px;
 }
 
-
+/* spending comparison chart */
 #comparison-title {
     margin-top: 25px;
     margin-bottom: 5px;
@@ -364,7 +366,7 @@ input:focus-visible {
     stroke-width: 1.5px;
     outline: none;
 }
-
+/* chart axes and grid lines */
 .chart-axis text {
     font-family: Arial, Helvetica, sans-serif;
     font-size: 12px;
@@ -390,7 +392,7 @@ input:focus-visible {
     margin-top: 20px;
 }
 
-
+/* historical trend chart */
 #trend-title {
     margin-top: 25px;
     margin-bottom: 5px;
@@ -445,7 +447,7 @@ input:focus-visible {
     stroke-dasharray: 6 4;
 }
 
-
+/* data sources and footer */
 .sources {
     font-size: 14px;
 }
@@ -465,7 +467,7 @@ footer {
     color: #667788;
     font-size: 13px;
 }
-
+/* responsive styling for smaller screens */
 @media (max-width: 600px) {
 
     header h1 {
