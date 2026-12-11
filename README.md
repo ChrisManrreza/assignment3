@@ -10,7 +10,7 @@ The Price of Living is an interactive visualization that explores the cost of li
 
 ## How to Use/view
 
-Users can explore the data by changing the category dropdown and year slider. Users can also select up to three states to compare their spending habits and historical trends. Hovering over the visualizations provides even more information about the data being displayed.
+Users can explore the data by changing the category dropdown and year slider. Users can also select up to three states to compare their spending habits and historical trends. Scrolling down will show even more visualizations and data to compare the states. Hovering over the main visualizations provides even more information about the data being displayed.
 
 ## Data
 
